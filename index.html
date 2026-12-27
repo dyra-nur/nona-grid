@@ -1,0 +1,759 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Sudoku Club</title>
+
+<style>
+:root {
+  --olive: #343923;
+  --olive-light: #51583D;
+  --maroon: #591E2A;
+  --maroon-light: #773541;
+  --cream: #E9DDC6;
+  --paper: #F5EBDD;
+  --brown: #514535;
+  --muted: #9B8B72;
+  --line: #C7B89D;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--brown);
+  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 100vh;
+}
+
+header {
+  background: var(--olive);
+  color: var(--cream);
+  text-align: center;
+  padding: 35px 15px 28px;
+  border-bottom: 5px solid var(--maroon);
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 5px;
+  margin-bottom: 13px;
+  color: #C9BDA5;
+}
+
+header h1 {
+  font-weight: normal;
+  letter-spacing: 8px;
+  font-size: clamp(25px, 6vw, 42px);
+  margin: 0;
+}
+
+header p {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #D4C8B0;
+  margin: 13px 0 0;
+}
+
+.container {
+  width: min(100% - 28px, 570px);
+  margin: 28px auto 45px;
+}
+
+.intro {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.intro h2 {
+  font-weight: normal;
+  letter-spacing: 4px;
+  font-size: 23px;
+  margin: 0 0 8px;
+}
+
+.intro p {
+  font-size: 12px;
+  color: #86745B;
+  letter-spacing: 1px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.stat {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  text-align: center;
+  padding: 13px 5px;
+}
+
+.stat small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #8A795F;
+  margin-bottom: 7px;
+}
+
+.stat strong {
+  font-size: 19px;
+  font-weight: normal;
+  color: var(--maroon);
+}
+
+.game-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 16px;
+}
+
+.top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+select, button {
+  font-family: inherit;
+}
+
+select {
+  background: var(--cream);
+  color: var(--brown);
+  border: 1px solid var(--line);
+  padding: 10px;
+  font-size: 12px;
+}
+
+button {
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+.primary {
+  background: var(--olive);
+  color: var(--cream);
+  border: 0;
+  padding: 11px 15px;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.primary:hover { background: var(--olive-light); }
+
+.board {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  border: 2px solid var(--olive);
+  background: var(--cream);
+}
+
+.cell {
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-right: 1px solid #C9B99C;
+  border-bottom: 1px solid #C9B99C;
+  background: #F5EBDD;
+  color: var(--olive);
+  font-size: clamp(15px, 4.5vw, 24px);
+  padding: 0;
+  position: relative;
+}
+
+.cell:nth-child(3n) {
+  border-right: 2px solid var(--olive);
+}
+
+.cell:nth-child(9n) { border-right: 0; }
+
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) {
+  border-bottom: 2px solid var(--olive);
+}
+
+.cell:nth-child(n+73) { border-bottom: 0; }
+
+.cell.fixed {
+  font-weight: bold;
+  color: var(--maroon);
+}
+
+.cell.related {
+  background: #E9E3D2;
+}
+
+.cell.selected {
+  background: #C7CBAE !important;
+  box-shadow: inset 0 0 0 2px var(--olive);
+  z-index: 1;
+}
+
+.cell.same {
+  background: #DAD8BF;
+}
+
+.cell.error {
+  color: #B02F37;
+  background: #F1D8D2;
+}
+
+.cell.notes {
+  font-size: clamp(7px, 1.8vw, 10px);
+  color: var(--olive-light);
+}
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  margin: 17px 0;
+}
+
+.number-pad button {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--maroon);
+  font-size: clamp(14px, 4vw, 20px);
+}
+
+.number-pad button:hover {
+  background: #D5C7AA;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.tool {
+  background: var(--olive);
+  color: var(--cream);
+  border: 0;
+  padding: 12px 3px;
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+.tool.active {
+  background: var(--maroon);
+  outline: 2px solid #C6A58A;
+}
+
+.tool:hover { background: var(--maroon-light); }
+
+.message {
+  text-align: center;
+  min-height: 28px;
+  margin: 15px 0 0;
+  font-size: 12px;
+  color: var(--maroon);
+  line-height: 1.6;
+}
+
+.instructions {
+  text-align: center;
+  padding: 22px 12px;
+  line-height: 1.8;
+  font-size: 11px;
+  color: #83745F;
+  letter-spacing: .5px;
+}
+
+footer {
+  background: var(--maroon);
+  color: var(--cream);
+  text-align: center;
+  padding: 24px 10px;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: #24291DCC;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 5;
+}
+
+.modal.show { display: flex; }
+
+.modal-card {
+  background: var(--cream);
+  padding: 35px 25px;
+  text-align: center;
+  width: min(100%, 340px);
+  border: 2px solid var(--maroon);
+}
+
+.modal-card h2 {
+  color: var(--maroon);
+  font-weight: normal;
+  letter-spacing: 3px;
+}
+
+.modal-card p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media(max-width:380px) {
+  .game-panel { padding: 10px; }
+  .top-controls { gap: 5px; }
+  select { max-width: 130px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="eyebrow">WELCOME TO YOUR LITTLE ESCAPE</div>
+  <h1>THE SUDOKU CLUB</h1>
+  <p>FOCUS · THINK · ENJOY</p>
+</header>
+
+<main class="container">
+
+  <section class="intro">
+    <h2>A MOMENT FOR YOUR MIND</h2>
+    <p>A little puzzle, a little peace.</p>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <small>TIME</small>
+      <strong id="timer">00:00</strong>
+    </div>
+    <div class="stat">
+      <small>MISTAKES</small>
+      <strong id="mistakes">0</strong>
+    </div>
+    <div class="stat">
+      <small>FILLED</small>
+      <strong id="progress">0/81</strong>
+    </div>
+  </section>
+
+  <section class="game-panel">
+
+    <div class="top-controls">
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <button class="primary" onclick="newGame()">
+        + NEW GAME
+      </button>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="number-pad" id="numberPad"></div>
+
+    <div class="tools">
+      <button class="tool" id="notesBtn" onclick="toggleNotes()">
+        ✎ NOTES
+      </button>
+      <button class="tool" onclick="eraseCell()">
+        ERASE
+      </button>
+      <button class="tool" onclick="giveHint()">
+        HINT
+      </button>
+      <button class="tool" onclick="checkBoard()">
+        CHECK
+      </button>
+    </div>
+
+    <div class="message" id="message">
+      Choose a square and enter a number.
+    </div>
+
+  </section>
+
+  <section class="instructions">
+    HOW TO PLAY<br>
+    Fill every row, column and 3 × 3 box with numbers 1–9.<br>
+    Each number should appear only once in each row, column and box.<br>
+    <br>
+    <span style="color:#591E2A">
+      Take your time. There's no rush.
+    </span>
+  </section>
+
+</main>
+
+<footer>
+  THE SUDOKU CLUB · EST. 2026
+</footer>
+
+<div class="modal" id="winModal">
+  <div class="modal-card">
+    <div style="font-size:35px">✦</div>
+    <h2>WELL DONE!</h2>
+    <p>You completed your Sudoku puzzle.</p>
+    <p id="finalTime"></p>
+    <button class="primary" onclick="newGame();closeModal()">
+      PLAY AGAIN
+    </button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let solution = [];
+let puzzle = [];
+let selected = -1;
+let mistakes = 0;
+let seconds = 0;
+let notesMode = false;
+let notes = Array.from({length:81}, () => new Set());
+let timerInterval;
+
+function shuffle(array) {
+  return [...array].sort(() => Math.random() - 0.5);
+}
+
+function pattern(r,c) {
+  return (r * 3 + Math.floor(r / 3) + c) % 9;
+}
+
+function makeSolution() {
+  const digits = shuffle([1,2,3,4,5,6,7,8,9]);
+  const rows = [];
+  const cols = [];
+
+  const bands = shuffle([0,1,2]);
+
+  bands.forEach(b => {
+    shuffle([0,1,2]).forEach(r => rows.push(b*3+r));
+  });
+
+  const stacks = shuffle([0,1,2]);
+
+  stacks.forEach(s => {
+    shuffle([0,1,2]).forEach(c => cols.push(s*3+c));
+  });
+
+  return rows.map(r =>
+    cols.map(c => digits[pattern(r,c)])
+  );
+}
+
+function newGame() {
+  clearInterval(timerInterval);
+
+  solution = makeSolution();
+  puzzle = solution.map(row => [...row]);
+
+  const level = $('difficulty').value;
+  const blanks = level === 'easy' ? 34 :
+                 level === 'medium' ? 44 : 52;
+
+  let positions = shuffle(
+    Array.from({length:81}, (_,i) => i)
+  );
+
+  positions.slice(0,blanks).forEach(i => {
+    puzzle[Math.floor(i/9)][i%9] = 0;
+  });
+
+  selected = -1;
+  mistakes = 0;
+  seconds = 0;
+  notesMode = false;
+  notes = Array.from({length:81}, () => new Set());
+
+  $('mistakes').textContent = '0';
+  $('message').textContent = 'Choose a square and enter a number.';
+  $('notesBtn').classList.remove('active');
+  $('winModal').classList.remove('show');
+
+  renderBoard();
+  renderNumbers();
+  updateProgress();
+  updateTimer();
+
+  timerInterval = setInterval(() => {
+    seconds++;
+    updateTimer();
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = String(Math.floor(seconds/60)).padStart(2,'0');
+  const s = String(seconds%60).padStart(2,'0');
+  $('timer').textContent = `${m}:${s}`;
+}
+
+function updateProgress() {
+  let count = puzzle.flat().filter(n => n !== 0).length;
+  $('progress').textContent = `${count}/81`;
+}
+
+function renderBoard() {
+  const board = $('board');
+  board.innerHTML = '';
+
+  for(let r=0;r<9;r++) {
+    for(let c=0;c<9;c++) {
+      const i = r*9+c;
+      const value = puzzle[r][c];
+      const btn = document.createElement('button');
+
+      btn.className = 'cell';
+      btn.type = 'button';
+
+      if(value !== 0) {
+        btn.textContent = value;
+        if(value === solution[r][c] && originalFixed(r,c)) {
+          btn.classList.add('fixed');
+        }
+      } else if(notes[i].size) {
+        btn.textContent = [...notes[i]].sort().join(' ');
+        btn.classList.add('notes');
+      }
+
+      if(selected !== -1) {
+        const sr = Math.floor(selected/9);
+        const sc = selected%9;
+
+        if(r===sr || c===sc ||
+           (Math.floor(r/3)===Math.floor(sr/3) &&
+            Math.floor(c/3)===Math.floor(sc/3))) {
+          btn.classList.add('related');
+        }
+
+        if(i===selected) btn.classList.add('selected');
+
+        if(value !== 0 && value === puzzle[Math.floor(selected/9)][selected%9]) {
+          btn.classList.add('same');
+        }
+      }
+
+      if(value !== 0 && value !== solution[r][c]) {
+        btn.classList.add('error');
+      }
+
+      btn.onclick = () => selectCell(i);
+      board.appendChild(btn);
+    }
+  }
+}
+
+let startingPuzzle = [];
+
+function originalFixed(r,c) {
+  return startingPuzzle[r*9+c] !== 0;
+}
+
+function selectCell(i) {
+  selected = i;
+  renderBoard();
+  $('message').textContent = 'Selected square: ' +
+    (Math.floor(i/9)+1) + ', ' + (i%9+1);
+}
+
+function renderNumbers() {
+  const pad = $('numberPad');
+  pad.innerHTML = '';
+
+  for(let n=1;n<=9;n++) {
+    const btn = document.createElement('button');
+    btn.textContent = n;
+    btn.onclick = () => enterNumber(n);
+    pad.appendChild(btn);
+  }
+}
+
+function enterNumber(n) {
+  if(selected === -1) {
+    $('message').textContent = 'Please select a square first.';
+    return;
+  }
+
+  const r = Math.floor(selected/9);
+  const c = selected%9;
+
+  if(startingPuzzle[selected] !== 0) {
+    $('message').textContent = 'That number is part of the original puzzle.';
+    return;
+  }
+
+  if(notesMode) {
+    if(notes[selected].has(n)) {
+      notes[selected].delete(n);
+    } else {
+      notes[selected].add(n);
+    }
+  } else {
+    if(puzzle[r][c] !== n && n !== solution[r][c]) {
+      mistakes++;
+      $('mistakes').textContent = mistakes;
+      $('message').textContent = 'Not quite! Try another number.';
+    } else {
+      puzzle[r][c] = n;
+      notes[selected].clear();
+      $('message').textContent = 'Good choice!';
+    }
+
+    updateProgress();
+    checkWin();
+  }
+
+  renderBoard();
+}
+
+function toggleNotes() {
+  notesMode = !notesMode;
+  $('notesBtn').classList.toggle('active',notesMode);
+  $('message').textContent = notesMode ?
+    'Notes mode is ON. Choose numbers to make notes.' :
+    'Notes mode is OFF.';
+}
+
+function eraseCell() {
+  if(selected === -1) return;
+
+  if(startingPuzzle[selected] !== 0) {
+    $('message').textContent = 'You cannot erase an original number.';
+    return;
+  }
+
+  puzzle[Math.floor(selected/9)][selected%9] = 0;
+  notes[selected].clear();
+  renderBoard();
+  updateProgress();
+}
+
+function giveHint() {
+  if(selected === -1) {
+    $('message').textContent = 'Select an empty square first.';
+    return;
+  }
+
+  if(startingPuzzle[selected] !== 0) {
+    $('message').textContent = 'Choose an empty square for a hint.';
+    return;
+  }
+
+  const r = Math.floor(selected/9);
+  const c = selected%9;
+
+  puzzle[r][c] = solution[r][c];
+  notes[selected].clear();
+
+  $('message').textContent = 'A little help for you. ✦';
+  renderBoard();
+  updateProgress();
+  checkWin();
+}
+
+function checkBoard() {
+  let wrong = 0;
+  let empty = 0;
+
+  puzzle.forEach((row,r) => {
+    row.forEach((n,c) => {
+      if(n===0) empty++;
+      else if(n!==solution[r][c]) wrong++;
+    });
+  });
+
+  if(wrong > 0) {
+    $('message').textContent =
+      `${wrong} incorrect number(s). Keep trying!`;
+  } else if(empty > 0) {
+    $('message').textContent =
+      `Looking good! ${empty} squares left.`;
+  } else {
+    checkWin();
+  }
+
+  renderBoard();
+}
+
+function checkWin() {
+  const complete = puzzle.every((row,r) =>
+    row.every((n,c) => n===solution[r][c])
+  );
+
+  if(complete) {
+    clearInterval(timerInterval);
+    $('finalTime').textContent =
+      'Your time: ' + $('timer').textContent;
+    $('winModal').classList.add('show');
+    $('message').textContent = 'Puzzle completed! Well done!';
+  }
+}
+
+function closeModal() {
+  $('winModal').classList.remove('show');
+}
+
+document.addEventListener('keydown', e => {
+  if(selected === -1) return;
+
+  if(e.key >= '1' && e.key <= '9') {
+    enterNumber(Number(e.key));
+  }
+
+  if(e.key === 'Backspace' || e.key === 'Delete') {
+    eraseCell();
+  }
+
+  const moves = {
+    ArrowUp: -9,
+    ArrowDown: 9,
+    ArrowLeft: -1,
+    ArrowRight: 1
+  };
+
+  if(moves[e.key] !== undefined) {
+    e.preventDefault();
+    const next = selected + moves[e.key];
+    if(next >= 0 && next < 81) selectCell(next);
+  }
+});
+
+$('difficulty').addEventListener('change',newGame);
+
+function start() {
+  newGame();
+  startingPuzzle = puzzle.flat();
+  renderBoard();
+  renderNumbers();
+}
+
+start();
+</script>
+
+</body>
+</html>
